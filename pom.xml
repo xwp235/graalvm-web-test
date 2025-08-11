@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.5.4</version>
+        <relativePath/>
+    </parent>
+    <groupId>com.jojo.boot</groupId>
+    <artifactId>graalvm-web-test</artifactId>
+    <version>1.0.0</version>
+    <name>graalvm-web-test</name>
+
+    <properties>
+        <embedded-redis.version>0.7.3</embedded-redis.version>
+        <redisson-spring-boot-starter.version>3.50.0</redisson-spring-boot-starter.version>
+        <java.version>21</java.version>
+        <skipTests>true</skipTests>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter</artifactId>
+        </dependency>
+
+        <!-- Redisson 依赖 -->
+        <dependency>
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson-spring-boot-starter</artifactId>
+            <version>${redisson-spring-boot-starter.version}</version>
+        </dependency>
+        <!-- 嵌入式 Redis 依赖，集成测试时需要 -->
+        <dependency>
+            <groupId>it.ozimov</groupId>
+            <artifactId>embedded-redis</artifactId>
+            <version>${embedded-redis.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.slf4j</groupId>
+                    <artifactId>slf4j-simple</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+<!--        <dependency>-->
+<!--            <groupId>com.github.bastiaanjansen</groupId>-->
+<!--            <artifactId>otp-java</artifactId>-->
+<!--            <version>2.1.0</version>-->
+<!--        </dependency>-->
+        <dependency>
+            <groupId>com.eatthepath</groupId>
+            <artifactId>java-otp</artifactId>
+            <version>0.4.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-lang3</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>commons-codec</groupId>
+            <artifactId>commons-codec</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.graalvm.buildtools</groupId>
+                <artifactId>native-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.jojo.boot.graalvmwebtest.GraalvmWebTestApplication</mainClass>
+                    <buildArgs>
+                        <buildArg>--trace-class-initialization=io.netty.util.internal.shaded.org.jctools.util.UnsafeAccess</buildArg>
+                        <!-- 关键点：一行一个参数，不能断行、不能带前导点、不能尾逗号 -->
+                        <buildArg>--initialize-at-run-time=io.netty.util.internal.shaded.org.jctools</buildArg>
+                        <!-- 关键2：把已在构建期被初始化的类，强制“回滚并在运行时重新初始化” -->
+                        <buildArg>--rerun-class-initialization-at-runtime=io.netty.util.internal.shaded.org.jctools.util.UnsafeAccess,io.netty.util.internal.shaded.org.jctools.util.UnsafeRefArrayAccess</buildArg>
+
+                        <!-- 可选调试：遇错能看更完整栈 -->
+                        <buildArg>-H:+ReportExceptionStackTraces</buildArg>
+                        <!-- 可选：更干净，不生成 fallback -->
+                        <buildArg>--no-fallback</buildArg>
+<!--                        <buildArg>-J-Xmx10G</buildArg>-->
+<!--                        <buildArg>-J-Xms8G</buildArg>-->
+
+                        <!-- 生成程序的 GC 与内存设置 -->
+                        <buildArg>--gc=serial</buildArg>
+                        <buildArg>-R:MaxHeapSize=2G</buildArg>
+                        <buildArg>-R:MinHeapSize=512M</buildArg>
+                        <buildArg>-R:MaxNewSize=50m</buildArg>
+                        <buildArg>-R:+PrintGC</buildArg>
+                        <buildArg>-R:+VerboseGC</buildArg>
+                       <buildArg>-R:MaximumHeapSizePercent=50</buildArg>
+                       <buildArg>-R:MaximumYoungGenerationSizePercent=50</buildArg>
+                       <buildArg>-R:+CollectYoungGenerationSeparately</buildArg>
+
+                    </buildArgs>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <mainClass>com.jojo.boot.graalvmwebtest.GraalvmWebTestApplication</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
